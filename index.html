@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اطلاعات بازدیدکننده</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .info-card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .card-title {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e94560;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: #e94560;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            flex-wrap: wrap;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: bold;
+            color: #e94560;
+            min-width: 180px;
+        }
+
+        .info-value {
+            color: #fff;
+            text-align: left;
+            direction: ltr;
+            flex: 1;
+            word-break: break-all;
+        }
+
+        .loading {
+            color: #ffd700;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .success { color: #4ade80; }
+        .warning { color: #fbbf24; }
+        .error { color: #f87171; }
+
+        .btn {
+            background: linear-gradient(135deg, #e94560, #0f3460);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            margin: 10px 5px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
+        }
+
+        .btn-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .battery-bar {
+            width: 100%;
+            height: 25px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .battery-fill {
+            height: 100%;
+            border-radius: 12px;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .vpn-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .vpn-yes { background: #dc2626; }
+        .vpn-no { background: #16a34a; }
+
+        .map-container {
+            width: 100%;
+            height: 300px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        .map-container iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        #rawData {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 0.85em;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 400px;
+            overflow-y: auto;
+            display: none;
+            direction: ltr;
+            text-align: left;
+        }
+
+        .device-icon {
+            font-size: 2em;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 سیستم جمع‌آوری اطلاعات بازدیدکننده</h1>
+
+        <!-- Device Info -->
+        <div class="info-card">
+            <div class="card-title">
+                <span class="device-icon" id="deviceIcon">📱</span>
+                اطلاعات دستگاه
+            </div>
+            <div class="info-row">
+                <span class="info-label">نوع دستگاه:</span>
+                <span class="info-value" id="deviceType">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">برند دستگاه:</span>
+                <span class="info-value" id="deviceBrand">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">مدل دستگاه:</span>
+                <span class="info-value" id="deviceModel">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">سیستم عامل:</span>
+                <span class="info-value" id="osInfo">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">مرورگر:</span>
+                <span class="info-value" id="browserInfo">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">رزولوشن صفحه:</span>
+                <span class="info-value" id="screenRes">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">حافظه RAM (تقریبی):</span>
+                <span class="info-value" id="deviceMemory">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">تعداد هسته CPU:</span>
+                <span class="info-value" id="cpuCores">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">پلتفرم:</span>
+                <span class="info-value" id="platform">در حال بارگذاری...</span>
+            </div>
+        </div>
+
+        <!-- Battery Info -->
+        <div class="info-card">
+            <div class="card-title">🔋 وضعیت باتری</div>
+            <div class="info-row">
+                <span class="info-label">درصد شارژ:</span>
+                <span class="info-value" id="batteryLevel">در حال بارگذاری...</span>
+            </div>
+            <div class="battery-bar">
+                <div class="battery-fill" id="batteryBar" style="width: 0%; background: #4ade80;">0%</div>
+            </div>
+            <div class="info-row" style="margin-top: 10px;">
+                <span class="info-label">وضعیت شارژ:</span>
+                <span class="info-value" id="chargingStatus">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">زمان تا شارژ کامل:</span>
+                <span class="info-value" id="chargingTime">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">زمان تا تخلیه:</span>
+                <span class="info-value" id="dischargingTime">در حال بارگذاری...</span>
+            </div>
+        </div>
+
+        <!-- IP & Network Info -->
+        <div class="info-card">
+            <div class="card-title">🌐 اطلاعات شبکه و IP</div>
+            <div class="info-row">
+                <span class="info-label">آدرس IP:</span>
+                <span class="info-value" id="ipAddress">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">نوع IP:</span>
+                <span class="info-value" id="ipType">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">وضعیت VPN/Proxy:</span>
+                <span class="info-value" id="vpnStatus">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">ISP (ارائه‌دهنده):</span>
+                <span class="info-value" id="ispInfo">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">سازمان:</span>
+                <span class="info-value" id="orgInfo">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">نوع اتصال:</span>
+                <span class="info-value" id="connectionType">در حال بارگذاری...</span>
+            </div>
+        </div>
+
+        <!-- Location Info -->
+        <div class="info-card">
+            <div class="card-title">📍 موقعیت جغرافیایی</div>
+            <div class="info-row">
+                <span class="info-label">کشور:</span>
+                <span class="info-value" id="country">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">استان/ایالت:</span>
+                <span class="info-value" id="region">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">شهر:</span>
+                <span class="info-value" id="city">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">کد پستی:</span>
+                <span class="info-value" id="postalCode">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">منطقه زمانی:</span>
+                <span class="info-value" id="timezone">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">مختصات (از IP):</span>
+                <span class="info-value" id="ipCoords">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">مختصات دقیق (GPS):</span>
+                <span class="info-value" id="gpsCoords">
+                    <button class="btn" onclick="getGPSLocation()">🎯 دریافت موقعیت دقیق GPS</button>
+                </span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">دقت GPS (متر):</span>
+                <span class="info-value" id="gpsAccuracy">در انتظار درخواست...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">ارتفاع از سطح دریا:</span>
+                <span class="info-value" id="altitude">در انتظار درخواست...</span>
+            </div>
+            <div id="mapContainer" class="map-container" style="display: none;">
+                <iframe id="mapFrame" src=""></iframe>
+            </div>
+        </div>
+
+        <!-- User Agent -->
+        <div class="info-card">
+            <div class="card-title">🔧 اطلاعات فنی</div>
+            <div class="info-row">
+                <span class="info-label">User Agent:</span>
+                <span class="info-value" id="userAgent" style="font-size: 0.85em;">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">زبان مرورگر:</span>
+                <span class="info-value" id="language">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">کوکی فعال:</span>
+                <span class="info-value" id="cookieEnabled">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Do Not Track:</span>
+                <span class="info-value" id="doNotTrack">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">صفحه لمسی:</span>
+                <span class="info-value" id="touchScreen">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">WebGL Renderer:</span>
+                <span class="info-value" id="webglRenderer">در حال بارگذاری...</span>
+            </div>
+        </div>
+
+        <!-- Client Hints (Modern Browsers) -->
+        <div class="info-card">
+            <div class="card-title">📊 Client Hints (مرورگرهای مدرن)</div>
+            <div class="info-row">
+                <span class="info-label">برند (Client Hints):</span>
+                <span class="info-value" id="chBrands">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">موبایل:</span>
+                <span class="info-value" id="chMobile">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">پلتفرم (دقیق):</span>
+                <span class="info-value" id="chPlatform">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">نسخه پلتفرم:</span>
+                <span class="info-value" id="chPlatformVersion">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">مدل دستگاه (دقیق):</span>
+                <span class="info-value" id="chModel">در حال بارگذاری...</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">معماری:</span>
+                <span class="info-value" id="chArchitecture">در حال بارگذاری...</span>
+            </div>
+        </div>
+
+        <div class="btn-container">
+            <button class="btn" onclick="toggleRawData()">📋 نمایش داده‌های خام JSON</button>
+            <button class="btn" onclick="copyAllData()">📑 کپی همه اطلاعات</button>
+            <button class="btn" onclick="refreshAll()">🔄 بروزرسانی</button>
+        </div>
+
+        <div id="rawData"></div>
+    </div>
+
+    <script>
+        // Global data object
+        let collectedData = {};
+
+        // Device Detection Database - Comprehensive
+        const deviceDatabase = {
+            // Apple iPhone Models
+            'iPhone17,1': 'iPhone 16 Pro',
+            'iPhone17,2': 'iPhone 16 Pro Max',
+            'iPhone17,3': 'iPhone 16',
+            'iPhone17,4': 'iPhone 16 Plus',
+            'iPhone16,1': 'iPhone 15 Pro',
+            'iPhone16,2': 'iPhone 15 Pro Max',
+            'iPhone15,4': 'iPhone 15',
+            'iPhone15,5': 'iPhone 15 Plus',
+            'iPhone15,2': 'iPhone 14 Pro',
+            'iPhone15,3': 'iPhone 14 Pro Max',
+            'iPhone14,7': 'iPhone 14',
+            'iPhone14,8': 'iPhone 14 Plus',
+            'iPhone14,4': 'iPhone 13 mini',
+            'iPhone14,5': 'iPhone 13',
+            'iPhone14,2': 'iPhone 13 Pro',
+            'iPhone14,3': 'iPhone 13 Pro Max',
+            'iPhone13,1': 'iPhone 12 mini',
+            'iPhone13,2': 'iPhone 12',
+            'iPhone13,3': 'iPhone 12 Pro',
+            'iPhone13,4': 'iPhone 12 Pro Max',
+            'iPhone12,1': 'iPhone 11',
+            'iPhone12,3': 'iPhone 11 Pro',
+            'iPhone12,5': 'iPhone 11 Pro Max',
+            'iPhone12,8': 'iPhone SE (2nd gen)',
+            'iPhone14,6': 'iPhone SE (3rd gen)',
+            'iPhone11,2': 'iPhone XS',
+            'iPhone11,4': 'iPhone XS Max',
+            'iPhone11,6': 'iPhone XS Max',
+            'iPhone11,8': 'iPhone XR',
+            'iPhone10,1': 'iPhone 8',
+            'iPhone10,4': 'iPhone 8',
+            'iPhone10,2': 'iPhone 8 Plus',
+            'iPhone10,5': 'iPhone 8 Plus',
+            'iPhone10,3': 'iPhone X',
+            'iPhone10,6': 'iPhone X',
+
+            // iPad Models
+            'iPad14,1': 'iPad mini (6th gen)',
+            'iPad13,1': 'iPad Air (4th gen)',
+            'iPad13,2': 'iPad Air (4th gen)',
+            'iPad13,16': 'iPad Air (5th gen)',
+            'iPad13,17': 'iPad Air (5th gen)',
+            'iPad14,3': 'iPad Pro 11-inch (4th gen)',
+            'iPad14,4': 'iPad Pro 11-inch (4th gen)',
+            'iPad14,5': 'iPad Pro 12.9-inch (6th gen)',
+            'iPad14,6': 'iPad Pro 12.9-inch (6th gen)',
+        };
+
+        // Screen size to iPhone model mapping (fallback)
+        const iphoneScreenMapping = {
+            '320x568': ['iPhone 5', 'iPhone 5s', 'iPhone 5c', 'iPhone SE (1st gen)'],
+            '375x667': ['iPhone 6', 'iPhone 6s', 'iPhone 7', 'iPhone 8', 'iPhone SE (2nd/3rd gen)'],
+            '414x736': ['iPhone 6 Plus', 'iPhone 6s Plus', 'iPhone 7 Plus', 'iPhone 8 Plus'],
+            '375x812': ['iPhone X', 'iPhone XS', 'iPhone 11 Pro', 'iPhone 12 mini', 'iPhone 13 mini'],
+            '414x896': ['iPhone XR', 'iPhone XS Max', 'iPhone 11', 'iPhone 11 Pro Max'],
+            '390x844': ['iPhone 12', 'iPhone 12 Pro', 'iPhone 13', 'iPhone 13 Pro', 'iPhone 14'],
+            '428x926': ['iPhone 12 Pro Max', 'iPhone 13 Pro Max', 'iPhone 14 Plus'],
+            '393x852': ['iPhone 14 Pro', 'iPhone 15', 'iPhone 15 Pro'],
+            '430x932': ['iPhone 14 Pro Max', 'iPhone 15 Plus', 'iPhone 15 Pro Max'],
+            '402x874': ['iPhone 16', 'iPhone 16 Pro'],
+            '440x956': ['iPhone 16 Plus', 'iPhone 16 Pro Max'],
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            collectAllData();
+        });
+
+        async function collectAllData() {
+            await Promise.all([
+                getDeviceInfo(),
+                getBatteryInfo(),
+                getIPInfo(),
+                getClientHints(),
+                getTechnicalInfo()
+            ]);
+            updateRawData();
+        }
+
+        // Device Information
+        async function getDeviceInfo() {
+            const ua = navigator.userAgent;
+            let deviceType = 'نامشخص';
+            let brand = 'نامشخص';
+            let model = 'نامشخص';
+            let os = 'نامشخص';
+            let osVersion = '';
+            let browser = 'نامشخص';
+            let browserVersion = '';
+
+            // Detect OS
+            if (/Windows NT 10/.test(ua)) {
+                os = 'Windows';
+                osVersion = '10/11';
+            } else if (/Windows NT 6.3/.test(ua)) {
+                os = 'Windows';
+                osVersion = '8.1';
+            } else if (/Windows NT 6.2/.test(ua)) {
+                os = 'Windows';
+                osVersion = '8';
+            } else if (/Windows NT 6.1/.test(ua)) {
+                os = 'Windows';
+                osVersion = '7';
+            } else if (/Mac OS X/.test(ua)) {
+                os = 'macOS';
+                const match = ua.match(/Mac OS X (\d+[._]\d+[._]?\d*)/);
+                if (match) osVersion = match[1].replace(/_/g, '.');
+            } else if (/Android/.test(ua)) {
+                os = 'Android';
+                const match = ua.match(/Android (\d+\.?\d*\.?\d*)/);
+                if (match) osVersion = match[1];
+            } else if (/iPhone|iPad|iPod/.test(ua)) {
+                os = 'iOS';
+                const match = ua.match(/OS (\d+_\d+_?\d*)/);
+                if (match) osVersion = match[1].replace(/_/g, '.');
+            } else if (/Linux/.test(ua)) {
+                os = 'Linux';
+            } else if (/CrOS/.test(ua)) {
+                os = 'Chrome OS';
+            }
+
+            // Detect Browser
+            if (/Edg\//.test(ua)) {
+                browser = 'Microsoft Edge';
+                const match = ua.match(/Edg\/(\d+\.?\d*)/);
+                if (match) browserVersion = match[1];
+            } else if (/OPR\/|Opera/.test(ua)) {
+                browser = 'Opera';
+                const match = ua.match(/(?:OPR|Opera)\/(\d+\.?\d*)/);
+                if (match) browserVersion = match[1];
+            } else if (/Chrome\//.test(ua) && !/Chromium/.test(ua)) {
+                browser = 'Google Chrome';
+                const match = ua.match(/Chrome\/(\d+\.?\d*)/);
+                if (match) browserVersion = match[1];
+            } else if (/Safari\//.test(ua) && !/Chrome/.test(ua)) {
+                browser = 'Safari';
+                const match = ua.match(/Version\/(\d+\.?\d*)/);
+                if (match) browserVersion = match[1];
+            } else if (/Firefox\//.test(ua)) {
+                browser = 'Mozilla Firefox';
+                const match = ua.match(/Firefox\/(\d+\.?\d*)/);
+                if (match) browserVersion = match[1];
+            }
+
+            // Detect Device Type and Brand/Model
+            const isMobile = /Mobile|Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+            const isTablet = /iPad|Android(?!.*Mobile)|Tablet/i.test(ua);
+
+            if (/iPhone/.test(ua)) {
+                deviceType = 'موبایل (Smartphone)';
+                brand = 'Apple';
+                model = await detectiPhoneModel(ua);
+                document.getElementById('deviceIcon').textContent = '📱';
+            } else if (/iPad/.test(ua)) {
+                deviceType = 'تبلت (Tablet)';
+                brand = 'Apple';
+                model = 'iPad';
+                document.getElementById('deviceIcon').textContent = '📱';
+            } else if (/Macintosh/.test(ua)) {
+                deviceType = 'کامپیوتر (Desktop/Laptop)';
+                brand = 'Apple';
+                model = 'Mac';
+                // Check for Apple Silicon
+                if (/Mac OS X/.test(ua)) {
+                    const canvas = document.createElement('canvas');
+                    const gl = canvas.getContext('webgl');
+                    if (gl) {
+                        const renderer = gl.getParameter(gl.RENDERER);
+                        if (/Apple M1|Apple M2|Apple M3|Apple M4/.test(renderer)) {
+                            model = 'Mac (Apple Silicon)';
+                        }
+                    }
+                }
+                document.getElementById('deviceIcon').textContent = '💻';
+            } else if (/Android/.test(ua)) {
+                deviceType = isTablet ? 'تبلت (Tablet)' : 'موبایل (Smartphone)';
+                document.getElementById('deviceIcon').textContent = isTablet ? '📱' : '📱';
+
+                // Extract Android device model from User Agent
+                const androidMatch = ua.match(/\(Linux;.*?;\s*([^;)]+)\s*(?:Build|;|\))/i);
+                if (androidMatch) {
+                    const deviceString = androidMatch[1].trim();
+                    const extracted = parseAndroidDevice(deviceString);
+                    brand = extracted.brand;
+                    model = extracted.model;
+                }
+            } else if (/Windows/.test(ua)) {
+                deviceType = 'کامپیوتر (Desktop/Laptop)';
+                brand = 'PC';
+                model = 'Windows PC';
+                document.getElementById('deviceIcon').textContent = '🖥️';
+            } else if (/Linux/.test(ua) && !isMobile) {
+                deviceType = 'کامپیوتر (Desktop/Laptop)';
+                brand = 'PC';
+                model = 'Linux PC';
+                document.getElementById('deviceIcon').textContent = '🖥️';
+            }
+
+            // Update UI
+            document.getElementById('deviceType').textContent = deviceType;
+            document.getElementById('deviceBrand').innerHTML = `<strong style="color: #4ade80;">${brand}</strong>`;
+            document.getElementById('deviceModel').innerHTML = `<strong style="color: #fbbf24;">${model}</strong>`;
+            document.getElementById('osInfo').textContent = `${os} ${osVersion}`;
+            document.getElementById('browserInfo').textContent = `${browser} ${browserVersion}`;
+            document.getElementById('screenRes').textContent = `${screen.width} × ${screen.height} (DPR: ${window.devicePixelRatio})`;
+            document.getElementById('deviceMemory').textContent = navigator.deviceMemory ? `${navigator.deviceMemory} GB` : 'پشتیبانی نمی‌شود';
+            document.getElementById('cpuCores').textContent = navigator.hardwareConcurrency || 'پشتیبانی نمی‌شود';
+            document.getElementById('platform').textContent = navigator.platform || 'نامشخص';
+
+            // Store data
+            collectedData.device = {
+                type: deviceType,
+                brand: brand,
+                model: model,
+                os: `${os} ${osVersion}`,
+                browser: `${browser} ${browserVersion}`,
+                screen: {
+                    width: screen.width,
+                    height: screen.height,
+                    dpr: window.devicePixelRatio,
+                    colorDepth: screen.colorDepth
+                },
+                memory: navigator.deviceMemory || 'N/A',
+                cpuCores: navigator.hardwareConcurrency || 'N/A',
+                platform: navigator.platform
+            };
+        }
+
+        async function detectiPhoneModel(ua) {
+            // Try to use screen size mapping
+            const screenKey = `${screen.width}x${screen.height}`;
+            const possibleModels = iphoneScreenMapping[screenKey];
+
+            if (possibleModels && possibleModels.length === 1) {
+                return possibleModels[0];
+            } else if (possibleModels) {
+                // Multiple possible models
+                return `احتمالاً: ${possibleModels.join(' یا ')}`;
+            }
+
+            // Extract iOS version for hints
+            const iosMatch = ua.match(/OS (\d+)_/);
+            const iosVersion = iosMatch ? parseInt(iosMatch[1]) : 0;
+
+            // Use iOS version to narrow down
+            if (iosVersion >= 18) {
+                return 'iPhone (iOS 18+ - احتمالاً مدل‌های جدید)';
+            } else if (iosVersion >= 17) {
+                return 'iPhone (iOS 17 - مدل‌های 2019 به بعد)';
+            }
+
+            return 'iPhone (مدل دقیق نیاز به Client Hints دارد)';
+        }
+
+        function parseAndroidDevice(deviceString) {
+            let brand = 'نامشخص';
+            let model = deviceString;
+
+            // Samsung
+            if (/^SM-/i.test(deviceString)) {
+                brand = 'Samsung';
+                model = getSamsungModelName(deviceString);
+            }
+            // Xiaomi
+            else if (/^(Redmi|Mi |POCO|M\d{4})/i.test(deviceString) || /Xiaomi/i.test(deviceString)) {
+                brand = 'Xiaomi';
+                model = deviceString.replace(/Xiaomi\s*/i, '');
+            }
+            // Huawei
+            else if (/^(ELE|VOG|CLT|LYA|ANA|NOH|OCE)/i.test(deviceString) || /HUAWEI/i.test(deviceString)) {
+                brand = 'Huawei';
+                model = deviceString.replace(/HUAWEI\s*/i, '');
+            }
+            // OnePlus
+            else if (/OnePlus|^(IN\d{4}|LE\d{4}|BE\d{4}|GM\d{4})/i.test(deviceString)) {
+                brand = 'OnePlus';
+                model = deviceString.replace(/OnePlus\s*/i, '');
+            }
+            // Google Pixel
+            else if (/Pixel/i.test(deviceString)) {
+                brand = 'Google';
+                model = deviceString;
+            }
+            // OPPO
+            else if (/OPPO|^(CPH\d{4}|PDAM|PDYM)/i.test(deviceString)) {
+                brand = 'OPPO';
+                model = deviceString.replace(/OPPO\s*/i, '');
+            }
+            // Vivo
+            else if (/vivo|^V\d{4}/i.test(deviceString)) {
+                brand = 'Vivo';
+                model = deviceString.replace(/vivo\s*/i, '');
+            }
+            // Realme
+            else if (/Realme|^RMX/i.test(deviceString)) {
+                brand = 'Realme';
+                model = deviceString.replace(/Realme\s*/i, '');
+            }
+            // Motorola
+            else if (/moto|Motorola/i.test(deviceString)) {
+                brand = 'Motorola';
+                model = deviceString.replace(/Motorola\s*/i, '');
+            }
+            // LG
+            else if (/^LM-|^LG-/i.test(deviceString)) {
+                brand = 'LG';
+            }
+            // Sony
+            else if (/^(XQ-|SO-|SOV)/i.test(deviceString) || /Sony|Xperia/i.test(deviceString)) {
+                brand = 'Sony';
+            }
+            // Nokia
+            else if (/Nokia/i.test(deviceString)) {
+                brand = 'Nokia';
+            }
+            // ASUS
+            else if (/ASUS|^ZS\d{3}|ROG Phone/i.test(deviceString)) {
+                brand = 'ASUS';
+            }
+            // Honor
+            else if (/Honor/i.test(deviceString)) {
+                brand = 'Honor';
+            }
+            // Nothing
+            else if (/Nothing/i.test(deviceString)) {
+                brand = 'Nothing';
+            }
+
+            return { brand, model };
+        }
+
+        function getSamsungModelName(modelCode) {
+            const samsungModels = {
+                // Galaxy S24 Series
+                'SM-S928': 'Galaxy S24 Ultra',
+                'SM-S926': 'Galaxy S24+',
+                'SM-S921': 'Galaxy S24',
+                // Galaxy S23 Series
+                'SM-S918': 'Galaxy S23 Ultra',
+                'SM-S916': 'Galaxy S23+',
+                'SM-S911': 'Galaxy S23',
+                // Galaxy S22 Series
+                'SM-S908': 'Galaxy S22 Ultra',
+                'SM-S906': 'Galaxy S22+',
+                'SM-S901': 'Galaxy S22',
+                // Galaxy S21 Series
+                'SM-G998': 'Galaxy S21 Ultra',
+                'SM-G996': 'Galaxy S21+',
+                'SM-G991': 'Galaxy S21',
+                // Galaxy A Series
+                'SM-A556': 'Galaxy A55',
+                'SM-A546': 'Galaxy A54',
+                'SM-A536': 'Galaxy A53',
+                'SM-A526': 'Galaxy A52',
+                'SM-A346': 'Galaxy A34',
+                'SM-A245': 'Galaxy A24',
+                'SM-A145': 'Galaxy A14',
+                // Galaxy Z Fold
+                'SM-F956': 'Galaxy Z Fold 6',
+                'SM-F946': 'Galaxy Z Fold 5',
+                'SM-F936': 'Galaxy Z Fold 4',
+                // Galaxy Z Flip
+                'SM-F741': 'Galaxy Z Flip 6',
+                'SM-F731': 'Galaxy Z Flip 5',
+                'SM-F721': 'Galaxy Z Flip 4',
+                // Galaxy Note
+                'SM-N986': 'Galaxy Note 20 Ultra',
+                'SM-N981': 'Galaxy Note 20',
+                'SM-N975': 'Galaxy Note 10+',
+                'SM-N970': 'Galaxy Note 10',
+            };
+
+            // Check for partial matches
+            for (const [code, name] of Object.entries(samsungModels)) {
+                if (modelCode.startsWith(code)) {
+                    return name;
+                }
+            }
+
+            return modelCode;
+        }
+
+        // Battery Information
+        async function getBatteryInfo() {
+            try {
+                if ('getBattery' in navigator) {
+                    const battery = await navigator.getBattery();
+                    updateBatteryUI(battery);
+
+                    // Listen for changes
+                    battery.addEventListener('chargingchange', () => updateBatteryUI(battery));
+                    battery.addEventListener('levelchange', () => updateBatteryUI(battery));
+                    battery.addEventListener('chargingtimechange', () => updateBatteryUI(battery));
+                    battery.addEventListener('dischargingtimechange', () => updateBatteryUI(battery));
+                } else {
+                    document.getElementById('batteryLevel').innerHTML = '<span class="warning">API باتری پشتیبانی نمی‌شود</span>';
+                    document.getElementById('chargingStatus').textContent = 'پشتیبانی نمی‌شود';
+                    document.getElementById('chargingTime').textContent = 'پشتیبانی نمی‌شود';
+                    document.getElementById('dischargingTime').textContent = 'پشتیبانی نمی‌شود';
+                    collectedData.battery = { supported: false };
+                }
+            } catch (e) {
+                document.getElementById('batteryLevel').innerHTML = '<span class="error">خطا در دریافت اطلاعات باتری</span>';
+                collectedData.battery = { error: e.message };
+            }
+        }
+
+        function updateBatteryUI(battery) {
+            const level = Math.round(battery.level * 100);
+            const isCharging = battery.charging;
+
+            document.getElementById('batteryLevel').innerHTML = `<strong style="font-size: 1.2em;">${level}%</strong>`;
+
+            const batteryBar = document.getElementById('batteryBar');
+            batteryBar.style.width = `${level}%`;
+            batteryBar.textContent = `${level}%`;
+
+            if (level <= 20) {
+                batteryBar.style.background = 'linear-gradient(90deg, #dc2626, #ef4444)';
+            } else if (level <= 50) {
+                batteryBar.style.background = 'linear-gradient(90deg, #f59e0b, #fbbf24)';
+            } else {
+                batteryBar.style.background = 'linear-gradient(90deg, #16a34a, #4ade80)';
+            }
+
+            document.getElementById('chargingStatus').innerHTML = isCharging ?
+                '<span class="success">⚡ در حال شارژ</span>' :
+                '<span class="warning">🔋 در حال استفاده</span>';
+
+            if (battery.chargingTime !== Infinity && battery.chargingTime > 0) {
+                const hours = Math.floor(battery.chargingTime / 3600);
+                const mins = Math.floor((battery.chargingTime % 3600) / 60);
+                document.getElementById('chargingTime').textContent = `${hours} ساعت و ${mins} دقیقه`;
+            } else {
+                document.getElementById('chargingTime').textContent = isCharging ? 'در حال محاسبه...' : 'در حال شارژ نیست';
+            }
+
+            if (battery.dischargingTime !== Infinity && battery.dischargingTime > 0) {
+                const hours = Math.floor(battery.dischargingTime / 3600);
+                const mins = Math.floor((battery.dischargingTime % 3600) / 60);
+                document.getElementById('dischargingTime').textContent = `${hours} ساعت و ${mins} دقیقه`;
+            } else {
+                document.getElementById('dischargingTime').textContent = isCharging ? 'در حال شارژ' : 'در حال محاسبه...';
+            }
+
+            collectedData.battery = {
+                level: level,
+                charging: isCharging,
+                chargingTime: battery.chargingTime,
+                dischargingTime: battery.dischargingTime
+            };
+        }
+
+        // IP Information
+        async function getIPInfo() {
+            try {
+                // Primary API
+                const response = await fetch('https://ipwho.is/');
+                const data = await response.json();
+
+                if (data.success) {
+                    updateIPUI(data);
+                } else {
+                    // Fallback API
+                    const fallbackResponse = await fetch('https://ipapi.co/json/');
+                    const fallbackData = await fallbackResponse.json();
+                    updateIPUIFallback(fallbackData);
+                }
+            } catch (e) {
+                document.getElementById('ipAddress').innerHTML = '<span class="error">خطا در دریافت IP</span>';
+
+                // Try another fallback
+                try {
+                    const response = await fetch('https://api.ipify.org?format=json');
+                    const data = await response.json();
+                    document.getElementById('ipAddress').textContent = data.ip;
+                } catch (e2) {
+                    console.error('All IP APIs failed');
+                }
+            }
+        }
+
+        function updateIPUI(data) {
+            document.getElementById('ipAddress').innerHTML = `<strong style="font-size: 1.1em; color: #4ade80;">${data.ip}</strong>`;
+            document.getElementById('ipType').textContent = data.type || 'IPv4';
+
+            // VPN Detection
+            const isVPN = data.security?.vpn || data.security?.proxy || data.security?.tor || false;
+            document.getElementById('vpnStatus').innerHTML = isVPN ?
+                '<span class="vpn-badge vpn-yes">⚠️ VPN/Proxy شناسایی شد</span>' :
+                '<span class="vpn-badge vpn-no">✅ بدون VPN (IP واقعی)</span>';
+
+            document.getElementById('ispInfo').textContent = data.connection?.isp || 'نامشخص';
+            document.getElementById('orgInfo').textContent = data.connection?.org || data.connection?.isp || 'نامشخص';
+
+            // Connection type
+            const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+            if (connection) {
+                document.getElementById('connectionType').textContent =
+                    `${connection.effectiveType?.toUpperCase() || 'نامشخص'} - ${connection.type || 'نامشخص'}`;
+            } else {
+                document.getElementById('connectionType').textContent = 'پشتیبانی نمی‌شود';
+            }
+
+            // Location
+            document.getElementById('country').innerHTML = `${data.flag?.emoji || ''} ${data.country} (${data.country_code})`;
+            document.getElementById('region').textContent = data.region || 'نامشخص';
+            document.getElementById('city').textContent = data.city || 'نامشخص';
+            document.getElementById('postalCode').textContent = data.postal || 'نامشخص';
+            document.getElementById('timezone').textContent = `${data.timezone?.id || 'نامشخص'} (${data.timezone?.utc || ''})`;
+            document.getElementById('ipCoords').textContent = `${data.latitude}, ${data.longitude}`;
+
+            // Show map
+            showMap(data.latitude, data.longitude);
+
+            collectedData.ip = {
+                address: data.ip,
+                type: data.type,
+                vpn: isVPN,
+                isp: data.connection?.isp,
+                org: data.connection?.org
+            };
+
+            collectedData.location = {
+                country: data.country,
+                countryCode: data.country_code,
+                region: data.region,
+                city: data.city,
+                postal: data.postal,
+                timezone: data.timezone?.id,
+                latitude: data.latitude,
+                longitude: data.longitude
+            };
+        }
+
+        function updateIPUIFallback(data) {
+            document.getElementById('ipAddress').innerHTML = `<strong style="font-size: 1.1em; color: #4ade80;">${data.ip}</strong>`;
+            document.getElementById('ipType').textContent = data.version || 'IPv4';
+            document.getElementById('vpnStatus').innerHTML = '<span class="warning">نیاز به بررسی دستی</span>';
+            document.getElementById('ispInfo').textContent = data.org || 'نامشخص';
+            document.getElementById('orgInfo').textContent = data.org || 'نامشخص';
+            document.getElementById('country').textContent = `${data.country_name} (${data.country})`;
+            document.getElementById('region').textContent = data.region || 'نامشخص';
+            document.getElementById('city').textContent = data.city || 'نامشخص';
+            document.getElementById('postalCode').textContent = data.postal || 'نامشخص';
+            document.getElementById('timezone').textContent = data.timezone || 'نامشخص';
+            document.getElementById('ipCoords').textContent = `${data.latitude}, ${data.longitude}`;
+
+            showMap(data.latitude, data.longitude);
+
+            collectedData.ip = data;
+            collectedData.location = {
+                country: data.country_name,
+                city: data.city,
+                latitude: data.latitude,
+                longitude: data.longitude
+            };
+        }
+
+        function showMap(lat, lng) {
+            const mapContainer = document.getElementById('mapContainer');
+            const mapFrame = document.getElementById('mapFrame');
+            mapFrame.src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng-0.01},${lat-0.01},${lng+0.01},${lat+0.01}&layer=mapnik&marker=${lat},${lng}`;
+            mapContainer.style.display = 'block';
+        }
+
+        // GPS Location
+        async function getGPSLocation() {
+            const coordsEl = document.getElementById('gpsCoords');
+            coordsEl.innerHTML = '<span class="loading">در حال دریافت موقعیت GPS...</span>';
+
+            if (!navigator.geolocation) {
+                coordsEl.innerHTML = '<span class="error">مرورگر شما از GPS پشتیبانی نمی‌کند</span>';
+                return;
+            }
+
+            const options = {
+                enableHighAccuracy: true,
+                timeout: 15000,
+                maximumAge: 0
+            };
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    const accuracy = position.coords.accuracy;
+                    const altitude = position.coords.altitude;
+
+                    coordsEl.innerHTML = `<strong style="color: #4ade80;">${lat.toFixed(6)}, ${lng.toFixed(6)}</strong>`;
+                    document.getElementById('gpsAccuracy').innerHTML = `<span class="success">${accuracy.toFixed(1)} متر</span>`;
+                    document.getElementById('altitude').textContent = altitude ? `${altitude.toFixed(1)} متر` : 'در دسترس نیست';
+
+                    // Update map with GPS location
+                    showMap(lat, lng);
+
+                    collectedData.gps = {
+                        latitude: lat,
+                        longitude: lng,
+                        accuracy: accuracy,
+                        altitude: altitude
+                    };
+
+                    updateRawData();
+                },
+                (error) => {
+                    let errorMsg = 'خطای نامشخص';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMsg = '❌ دسترسی به موقعیت مکانی رد شد';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMsg = '❌ موقعیت مکانی در دسترس نیست';
+                            break;
+                        case error.TIMEOUT:
+                            errorMsg = '❌ زمان درخواست منقضی شد';
+                            break;
+                    }
+                    coordsEl.innerHTML = `<span class="error">${errorMsg}</span>`;
+                    document.getElementById('gpsAccuracy').innerHTML = '<span class="error">ناموفق</span>';
+                },
+                options
+            );
+        }
+
+        // Client Hints (Modern Browsers)
+        async function getClientHints() {
+            if (navigator.userAgentData) {
+                try {
+                    // Basic hints
+                    const brands = navigator.userAgentData.brands;
+                    const mobile = navigator.userAgentData.mobile;
+
+                    document.getElementById('chBrands').textContent = brands.map(b => `${b.brand} v${b.version}`).join(', ');
+                    document.getElementById('chMobile').textContent = mobile ? 'بله ✅' : 'خیر ❌';
+
+                    // High entropy hints (requires permission)
+                    const highEntropyHints = await navigator.userAgentData.getHighEntropyValues([
+                        'platform',
+                        'platformVersion',
+                        'model',
+                        'architecture',
+                        'bitness',
+                        'fullVersionList'
+                    ]);
+
+                    document.getElementById('chPlatform').textContent = highEntropyHints.platform || 'نامشخص';
+                    document.getElementById('chPlatformVersion').textContent = highEntropyHints.platformVersion || 'نامشخص';
+                    document.getElementById('chModel').innerHTML = highEntropyHints.model ?
+                        `<strong style="color: #4ade80;">${highEntropyHints.model}</strong>` :
+                        '<span class="warning">ارائه نشده توسط مرورگر</span>';
+                    document.getElementById('chArchitecture').textContent =
+                        `${highEntropyHints.architecture || 'نامشخص'} (${highEntropyHints.bitness || '?'}-bit)`;
+
+                    // If we got a model from Client Hints, update the main device model
+                    if (highEntropyHints.model && highEntropyHints.model.trim()) {
+                        document.getElementById('deviceModel').innerHTML =
+                            `<strong style="color: #4ade80;">${highEntropyHints.model}</strong>`;
+                        collectedData.device.model = highEntropyHints.model;
+                    }
+
+                    collectedData.clientHints = highEntropyHints;
+
+                } catch (e) {
+                    console.log('High entropy hints not available:', e);
+                    document.getElementById('chPlatform').innerHTML = '<span class="warning">نیاز به اجازه کاربر</span>';
+                }
+            } else {
+                const notSupported = '<span class="warning">مرورگر پشتیبانی نمی‌کند</span>';
+                document.getElementById('chBrands').innerHTML = notSupported;
+                document.getElementById('chMobile').innerHTML = notSupported;
+                document.getElementById('chPlatform').innerHTML = notSupported;
+                document.getElementById('chPlatformVersion').innerHTML = notSupported;
+                document.getElementById('chModel').innerHTML = notSupported;
+                document.getElementById('chArchitecture').innerHTML = notSupported;
+            }
+        }
+
+        // Technical Information
+        function getTechnicalInfo() {
+            document.getElementById('userAgent').textContent = navigator.userAgent;
+            document.getElementById('language').textContent = navigator.language + ' / ' + navigator.languages.join(', ');
+            document.getElementById('cookieEnabled').textContent = navigator.cookieEnabled ? 'بله ✅' : 'خیر ❌';
+            document.getElementById('doNotTrack').textContent = navigator.doNotTrack === '1' ? 'فعال ✅' : 'غیرفعال ❌';
+            document.getElementById('touchScreen').textContent =
+                ('ontouchstart' in window || navigator.maxTouchPoints > 0) ?
+                `بله (${navigator.maxTouchPoints} نقطه لمس)` : 'خیر';
+
+            // WebGL Renderer
+            try {
+                const canvas = document.createElement('canvas');
+                const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+                if (gl) {
+                    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+                    if (debugInfo) {
+                        const renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
+                        document.getElementById('webglRenderer').textContent = renderer;
+                        collectedData.webgl = { renderer: renderer };
+                    }
+                }
+            } catch (e) {
+                document.getElementById('webglRenderer').textContent = 'در دسترس نیست';
+            }
+
+            collectedData.technical = {
+                userAgent: navigator.userAgent,
+                language: navigator.language,
+                languages: navigator.languages,
+                cookieEnabled: navigator.cookieEnabled,
+                doNotTrack: navigator.doNotTrack
+            };
+        }
+
+        // Utility Functions
+        function updateRawData() {
+            collectedData.timestamp = new Date().toISOString();
+            document.getElementById('rawData').textContent = JSON.stringify(collectedData, null, 2);
+        }
+
+        function toggleRawData() {
+            const rawDataEl = document.getElementById('rawData');
+            rawDataEl.style.display = rawDataEl.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function copyAllData() {
+            const text = JSON.stringify(collectedData, null, 2);
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✅ کپی شد!';
+                setTimeout(() => btn.textContent = originalText, 2000);
+            });
+        }
+
+        function refreshAll() {
+            location.reload();
+        }
+    </script>
+</body>
+</html>
